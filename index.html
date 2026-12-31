@@ -587,7 +587,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setBuzz(fal
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.kontur={draw,leds,S,T,save,LEVELS,step,start,press,wipe,go,modal,pick,pct,total,wrap,onData,shareCard,cam}; // для проверки
 begin('idle',0);S.mode='idle';addEventListener('resize',size);size();
-Promise.all([...Object.values(IMG).map(i=>i.decode().catch(()=>{})),Promise.race([Promise.all(['800 20px "Sofia Sans Extra Condensed"','700 20px "Sofia Sans Extra Condensed"'].map(f=>document.fonts.load(f,'KONTUR Контур'))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])]).then(()=>{size();$('load').remove();requestAnimationFrame(loop)});
+for(const i of Object.values(IMG))i.addEventListener('load',()=>{if(!$('load'))show(scr)});
+Promise.race([new Promise(r=>setTimeout(r,7000)),Promise.all([...Object.values(IMG).map(i=>i.decode().catch(()=>{})),Promise.race([Promise.all(['800 20px "Sofia Sans Extra Condensed"','700 20px "Sofia Sans Extra Condensed"'].map(f=>document.fonts.load(f,'KONTUR Контур'))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])])]).then(()=>{size();$('load').remove();requestAnimationFrame(loop)});
 }
 </script>
 </body>
