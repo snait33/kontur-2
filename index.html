@@ -111,7 +111,7 @@ input[type=range]{width:50%;accent-color:var(--amber);height:32px}input[type=che
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),VER='7';
+const $=i=>document.getElementById(i),VER='8';
 // Bluefy любит показывать старую копию страницы: сверяемся с сайтом и при отличии открываем свежую
 if(location.protocol==='https:')fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.v!==VER&&!location.search.includes('v='+v.v))location.replace('?v='+v.v)}).catch(()=>{});
 // Зеркало для симметричных рисунков (поле 1000×1000, только команды M C L Z)
@@ -201,9 +201,11 @@ for(const L of LEVELS){
 
 
 /* Память */
-let save={best:{},score:{},tool:'coil',tip:0,sens:1,inv:false,hard:false,snd:true,vol:1,speed:1,flow:1,steer:0,trk:4,mvol:.6,bvol:.4,mv:0,gfx:'80'};
+let save={best:{},score:{},tool:'coil',tip:0,sens:1,inv:false,hard:false,snd:true,vol:1,speed:1,flow:1,steer:0,trk:0,mvol:.5,bvol:.5,mv:0,gfx:'80'};
 try{Object.assign(save,JSON.parse(localStorage.getItem('kontur2')||'{}'))}catch(e){}
-if(save.mv!==3||save.trk>=0){save.trk=4;save.mv=3} // каждый запуск начинается с Devil’s Liner; «Без музыки» уважаем
+if(save.mv!==4){save.mvol=save.bvol=.5;save.trk=0;save.mv=4} // пропорция Марата: машинка впереди, музыка фоном, оба ползунка посередине
+if(save.trk>=0)save.trk=0; // каждый запуск начинается с Devil’s Liner; «Без музыки» уважаем
+const mGain=()=>.6*save.mvol*save.mvol;
 const store=()=>{try{localStorage.setItem('kontur2',JSON.stringify(save))}catch(e){}};
 const SPEED=[.8,1,1.25],FLOW=[.75,1,1.35];
 
@@ -275,7 +277,7 @@ function audio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||windo
   const o=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain(),f=ac.createBiquadFilter();buzz=ac.createGain();
   o.type='sawtooth';o2.type='square';f.type='lowpass';buzz.gain.value=0;o.connect(f);o2.connect(g2).connect(f);f.connect(buzz).connect(ac.destination);o.start();o2.start();Object.assign(buzz,{o,o2,g2,f});ac.resume()}catch(e){ac=null}}
 function setBuzz(on,off){if(!ac||!buzz)return;const t=ac.currentTime,c=true,b=(c?112:92)*(off?1.35:1);
-  buzz.gain.setTargetAtTime(on&&save.snd?(c?.06:.045)*save.vol*save.bvol:0,t,.03);buzz.o.frequency.setTargetAtTime(b,t,.05);buzz.o2.frequency.setTargetAtTime(b/2,t,.05);buzz.g2.gain.setTargetAtTime(c?.8:.15,t,.05);buzz.f.frequency.setTargetAtTime(c?1100:650,t,.05)}
+  buzz.gain.setTargetAtTime(on&&save.snd?(c?.06:.045)*save.vol*save.bvol*2:0,t,.03);buzz.o.frequency.setTargetAtTime(b,t,.05);buzz.o2.frequency.setTargetAtTime(b/2,t,.05);buzz.g2.gain.setTargetAtTime(c?.8:.15,t,.05);buzz.f.frequency.setTargetAtTime(c?1100:650,t,.05)}
 function blip(fr,at=0,len=.09,vol=.07,type='triangle'){if(!ac||!save.snd)return;const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=fr;v.gain.setValueAtTime(vol*save.vol+.0001,t);v.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len+.02)}
 const chord=a=>a.forEach((f,i)=>blip(f,i*.1,.32,.08));
 
@@ -392,26 +394,26 @@ function finish(ok){
 }
 
 
-/* Саундтрек: четыре своих WAV-трека и песня с телефона. Своя песня никуда не отправляется */
-const TRK=[['ritual','Ritual','дум'],['midnight','Midnight Needle','хеви'],['sixcoils','Six Coils','трэш'],['stahl','Stahl und Tinte','индастриал'],['devil','Devil’s Liner','хеви 80-х']],OWN=TRK.length;
+/* Саундтрек: свои WAV-треки и песня с телефона. Своя песня никуда не отправляется */
+const TRK=[['devil','Devil’s Liner','хеви 80-х'],['blackwork','Blackwork','трэш, 204'],['hammer','Hammer Session','грув-метал'],['nerve','Nerve Line','мелодик-дэт'],['sixcoils','Six Coils','трэш, 188'],['blowout','Blowout','хардкор, брейкдаун']],OWN=TRK.length;
 let song=null,songG=null,songA=null,el=null,elOn=false,why='',songK=-1,own=null,ownName='',musN=0,musL=-1;const bufs={};
 function musStop(){musN++;musL=-1;if(song){try{song.stop()}catch(e){}song.disconnect();song=null}own?.pause();if(elOn){el.pause();elOn=false}songK=-1}
 // запасной путь: обычный проигрыватель страницы. Телефон разрешает его только после касания, поэтому заранее «открываем» тишиной
 const HUSH='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA==';
 function unlock(){if(el)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}el=new Audio(HUSH);el.playsInline=true;el.play().catch(()=>{el=null})}
-function viaEl(k,id,w){why=w;if(!el)el=new Audio();el.loop=true;el.src='assets/music/'+TRK[k][0]+'.wav?v='+VER;el.volume=save.mvol;elOn=true;songK=k;musL=-1;
+function viaEl(k,id,w){why=w;if(!el)el=new Audio();el.loop=true;el.src='assets/music/'+TRK[k][0]+'.wav?v='+VER;el.volume=mGain();elOn=true;songK=k;musL=-1;
   el.play().then(musUi).catch(e=>{if(id===musN){why+=', '+e.name;elOn=false;songK=-1;musUi();$('now').textContent='Трек не включился. Коснись его ещё раз'}})}
 function silent(){if(!songA)return false;const b=new Float32Array(songA.fftSize);songA.getFloatTimeDomainData(b);return !b.some(v=>Math.abs(v)>1e-4)}
 function diag(){$('diag').textContent='Версия '+VER+' · звук: '+(ac?ac.state:'нет')+' · '+(elOn?'проигрыватель'+(el.paused?' стоит':' играет'):song?'трек'+(silent()?' молчит':' играет'):songK===OWN?'своя песня':'трек не запущен')+(why?' · '+why:'')}
 async function music(){ // включить выбранное; повторный вызов ничего не сбивает
   const k=save.trk;if(k===songK){if(k===OWN)own?.play().catch(()=>{});return}
   if(k>=0&&k===musL)return;musStop();if(k<0||(k===OWN&&!own)){musUi();return}
-  if(k===OWN){songK=OWN;own.volume=save.mvol;own.play().catch(()=>{});musUi();return}
+  if(k===OWN){songK=OWN;ownRoute();own.play().catch(()=>{});musUi();return}
   audio();if(!ac)return;const id=++musN,n=TRK[k][0];musL=k;$('now').textContent='Загружаю…';
   try{
     if(!bufs[n]){const b=await fetch('assets/music/'+n+'.wav?v='+VER).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});const d=await new Promise((y,x)=>ac.decodeAudioData(b,y,x));if(id!==musN)return;for(const q in bufs)delete bufs[q];bufs[n]=d}
     if(id!==musN)return;
-    if(!songG){songG=ac.createGain();songA=ac.createAnalyser();songG.connect(songA);songG.connect(ac.destination)}songG.gain.value=save.mvol;
+    if(!songG){songG=ac.createGain();songA=ac.createAnalyser();songG.connect(songA);songG.connect(ac.destination)}songG.gain.value=mGain();
     song=ac.createBufferSource();song.buffer=bufs[n];song.loop=true;song.connect(songG);song.start();songK=k;musL=-1;let n0=0;const chk=()=>{if(id!==musN)return;if(ac.state==='running'&&save.mvol>0&&silent()){if(++n0>3){try{song.stop()}catch(e){}song=null;viaEl(k,id,'тишина');return}}else n0=0;if(n0||ac.state!=='running')setTimeout(chk,500)};setTimeout(chk,700);musUi();
   }catch(e){if(id===musN)viaEl(k,id,'загрузка: '+(e&&e.name||'ошибка'))}
 }
@@ -422,16 +424,19 @@ function musUi(){
 $('trks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.t;audio();if(k===OWN&&(!own||save.trk===OWN)){$('file').click();return}save.trk=k;store();musUi();music()};
 // песня лежит в памяти браузера на этом телефоне и включается при следующем запуске
 const db=f=>new Promise((y,n)=>{const q=indexedDB.open('kontur2',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>n(q.error);q.onsuccess=()=>{const t=q.result.transaction('f','readwrite'),v=f(t.objectStore('f'));t.oncomplete=()=>{y(v.result);q.result.close()};t.onerror=t.onabort=()=>n(t.error)}});
+// своя песня идёт через общий звук игры: иначе iPhone не слушается ползунка громкости
+let ownG=null,ownSrc=null;
+function ownRoute(){if(!own)return;if(ownSrc!==own&&ac){try{const n=ac.createMediaElementSource(own);if(!ownG){ownG=ac.createGain();ownG.connect(ac.destination)}n.connect(ownG);ownSrc=own;own.volume=1}catch(e){}}if(ownSrc===own)ownG.gain.value=mGain();else own.volume=mGain()}
 function setOwn(blob,name){if(own){own.pause();URL.revokeObjectURL(own.src)}own=new Audio(URL.createObjectURL(blob));own.loop=true;own.onerror=()=>{$('now').textContent='Этот файл не играет, попробуй MP3, M4A или WAV'};ownName=name}
 $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;musStop();setOwn(f,f.name.replace(/\.\w+$/,''));save.trk=OWN;store();music();$('file').value='';
   try{const a=await f.arrayBuffer();await db(o=>o.put({a,type:f.type,name:ownName},'song'))}catch(e){$('now').textContent='♫ '+ownName+' (до закрытия игры)'}};
 let touched=false;
-const ownReady=db(o=>o.get('song')).then(v=>{if(!v&&!own&&save.trk===OWN){save.trk=4;if(touched)music()}if(v&&!own){setOwn(new Blob([v.a],{type:v.type}),v.name);if(touched&&save.trk===OWN)music()}}).catch(()=>{});
+const ownReady=db(o=>o.get('song')).then(v=>{if(!v&&!own&&save.trk===OWN){save.trk=0;if(touched)music()}if(v&&!own){setOwn(new Blob([v.a],{type:v.type}),v.name);if(touched&&save.trk===OWN)music()}}).catch(()=>{});
 // телефон разрешает звук только после первого касания, поэтому музыка стартует с него
 // будим звук при каждом касании: iPhone усыпляет его при запуске, после звонка и сворачивания
 const wake=()=>{touched=true;unlock();audio();if(elOn&&el.paused)el.play().catch(()=>{});if(save.trk>=0&&songK!==save.trk)music();else if(songK===OWN&&own?.paused)own.play().catch(()=>{})};
 for(const e of['touchend','pointerup','click','keydown'])addEventListener(e,wake,true);
-$('mvol').oninput=()=>{save.mvol=+$('mvol').value;store();if(songG)songG.gain.value=save.mvol;if(el)el.volume=save.mvol;if(own)own.volume=save.mvol};
+$('mvol').oninput=()=>{save.mvol=+$('mvol').value;store();if(songG)songG.gain.value=mGain();if(el)el.volume=mGain();ownRoute()};
 $('bvol').oninput=()=>{save.bvol=+$('bvol').value;save.snd=save.bvol>0;store()};$('bvol').onchange=()=>{ui();audio();setBuzz(true);setTimeout(()=>S.mode!=='play'&&setBuzz(false),500)}; // короткая проба звука
 function nextTrack(){audio();let k=save.trk+1;if(k>(own?OWN:OWN-1))k=0;save.trk=k;store();musUi();music();mini();if(scr==='game'){const e=$('msg');if(!e.textContent)flash('♫ '+(k===OWN?ownName.slice(0,22):TRK[k][1]),1)}}
 
