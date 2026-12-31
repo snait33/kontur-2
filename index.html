@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#121213">
+<meta name="theme-color" content="#1b1c1d">
 <title>KONTUR // Strong Spirit Tattoo</title>
 <meta name="description" content="Аркада про тату-контур для пробки Triki: веди машинку по трафарету, протирай кожу, собирай звёзды.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,9 +17,11 @@
 /* Панель 80-х: янтарь на чёрном стекле, бежевая гравировка, бумага для карточек */
 :root{--amber:#ffb04a;--print:#cfc6b6;--ink:#1d1814;--u:.245px;--big:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0}
-html,body{height:100%;overflow:hidden;background:#0b0b0c;color:var(--print);font:400 17px/1.35 "Sofia Sans Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+html{background:#1b1c1d}#vp{position:fixed;inset:0;pointer-events:none}
+html,body{height:100%;overflow:hidden;color:var(--print);font:400 17px/1.35 "Sofia Sans Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 [hidden]{display:none!important}
-#frame{position:fixed;top:0;left:50%;overflow:hidden;background:#101011;box-shadow:0 0 80px #000}
+body{background:repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,rgba(0,0,0,.03) 1px 2px),#1b1c1d}
+#frame{position:fixed;top:0;left:50%;overflow:hidden;background:#101011;box-shadow:0 0 60px rgba(0,0,0,.8)}
 #frame>canvas{position:absolute;left:0;top:0}
 .a{position:absolute}
 button{font:700 19px/1 var(--big);color:var(--amber);background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;letter-spacing:.02em}
@@ -50,7 +52,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .steel h2{font:800 27px/1 var(--big);color:var(--amber);margin-bottom:10px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .k{min-height:56px;background:url(assets/kit/btn.webp) center/100% 100%;padding:0 14px}.k.on{background-image:url(assets/kit/btn-on.webp);color:#ffd08a}.k:active{filter:brightness(1.25)}.k:disabled{opacity:.4}
-.wide{grid-column:1/-1}
+.wide{grid-column:1/-1}#trks .k{min-height:66px;font-size:17px;line-height:1.05;padding-bottom:3px}
 label{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px}
 input[type=range]{width:50%;accent-color:var(--amber);height:32px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--amber)}
 #ble{color:var(--amber);min-height:46px;margin:10px 0 4px;font-size:16px}
@@ -60,6 +62,7 @@ input[type=range]{width:50%;accent-color:var(--amber);height:32px}input[type=che
 </style>
 </head>
 <body>
+<div id="vp"></div>
 <main id="frame">
   <canvas id="c" aria-label="Рабочее поле"></canvas>
   <canvas id="plate"></canvas>
@@ -78,6 +81,12 @@ input[type=range]{width:50%;accent-color:var(--amber);height:32px}input[type=che
     <label>Режим мастера, без помощи <input id="hard" type="checkbox"></label>
     <label>Звук машинки <input id="snd" type="checkbox"></label>
     <div class="btns" style="margin-top:10px"><button id="mCoil" class="k">Машинка</button><button id="mHand" class="k">В руке</button><button class="k wide" data-x>Готово</button></div></div></div>
+  <div id="mus" class="modal" hidden><div class="sheet steel"><h2>Саундтрек</h2>
+    <div class="btns" id="trks"></div><input id="file" type="file" accept="audio/*" hidden>
+    <p id="now" style="color:var(--amber);margin:10px 0 2px;min-height:23px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></p>
+    <label>Громкость музыки <input id="mvol" type="range" min="0" max="1" step="0.05"></label>
+    <label>Звук машинки <input id="snd2" type="checkbox"></label>
+    <div class="btns" style="margin-top:8px"><button class="k wide" data-x>Готово</button></div></div></div>
   <div id="hall" class="modal" hidden><div class="sheet steel"><h2>Hall of Ink</h2><p id="hrank"></p><table></table><div class="btns" style="margin-top:14px"><button class="k wide" data-x>Закрыть</button></div></div></div>
   <div id="card" class="modal" hidden><div class="sheet" style="text-align:center"><img alt="Готовая татуировка"><p style="margin-bottom:10px">Зажми картинку, чтобы сохранить</p><div class="btns"><button id="send" class="k on">Поделиться</button><button id="close" class="k">Закрыть</button></div></div></div>
   <div id="load">KONTUR</div>
@@ -172,7 +181,7 @@ for(const L of LEVELS){
 
 
 /* Память */
-let save={best:{},score:{},tool:'coil',tip:0,sens:1,inv:false,hard:false,snd:true,vol:1,speed:1,flow:1,steer:0};
+let save={best:{},score:{},tool:'coil',tip:0,sens:1,inv:false,hard:false,snd:true,vol:1,speed:1,flow:1,steer:0,trk:-1,mvol:.6};
 try{Object.assign(save,JSON.parse(localStorage.getItem('kontur2')||'{}'))}catch(e){}
 const store=()=>{try{localStorage.setItem('kontur2',JSON.stringify(save))}catch(e){}};
 const SPEED=[.8,1,1.25],FLOW=[.75,1,1.35];
@@ -362,6 +371,32 @@ function finish(ok){
 }
 
 
+/* Саундтрек: четыре своих WAV-трека и песня с телефона. Своя песня никуда не отправляется */
+const TRK=[['ritual','Ritual','дум'],['midnight','Midnight Needle','хеви'],['sixcoils','Six Coils','трэш'],['stahl','Stahl und Tinte','индастриал']];
+let song=null,songG=null,songK=-1,own=null,ownName='',musN=0;const bufs={};
+function musStop(){musN++;if(song){try{song.stop()}catch(e){}song.disconnect();song=null}own?.pause();songK=-1}
+async function music(){ // включить выбранное; повторный вызов ничего не сбивает
+  const k=save.trk;if(k===songK){if(k===4)own?.play().catch(()=>{});return}
+  musStop();if(k<0||(k===4&&!own)){musUi();return}
+  if(k===4){songK=4;own.volume=save.mvol;own.play().catch(()=>{});musUi();return}
+  audio();if(!ac)return;const id=++musN,n=TRK[k][0];$('now').textContent='Загружаю…';
+  try{
+    if(!bufs[n]){const b=await fetch('assets/music/'+n+'.wav').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});const d=await new Promise((y,x)=>ac.decodeAudioData(b,y,x));if(id!==musN)return;for(const q in bufs)delete bufs[q];bufs[n]=d}
+    if(id!==musN)return;
+    if(!songG){songG=ac.createGain();songG.connect(ac.destination)}songG.gain.value=save.mvol*.75;
+    song=ac.createBufferSource();song.buffer=bufs[n];song.loop=true;song.connect(songG);song.start();songK=k;musUi();
+  }catch(e){if(id===musN)$('now').textContent='Трек не загрузился, проверь интернет'}
+}
+function musUi(){
+  $('trks').innerHTML=TRK.map(([,t,g],i)=>`<button class="k${save.trk===i?' on':''}" data-t="${i}">${t}<br><small style="font-size:13px;opacity:.75">${g}</small></button>`).join('')+`<button class="k${save.trk===4?' on':''}" data-t="4">Свой трек</button><button class="k${save.trk<0?' on':''}" data-t="-1">Без музыки</button>`;
+  $('now').textContent=save.trk<0?'':save.trk===4?(own?'♫ '+ownName:'Выбери песню на телефоне'):'♫ '+TRK[save.trk][1];$('mvol').value=save.mvol;$('snd2').checked=save.snd;
+}
+$('trks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.t;audio();if(k===4&&(!own||save.trk===4)){$('file').click();return}save.trk=k;store();musUi();music()};
+$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;musStop();if(own)URL.revokeObjectURL(own.src);own=new Audio(URL.createObjectURL(f));own.loop=true;own.onerror=()=>{$('now').textContent='Этот файл не играет, попробуй MP3, M4A или WAV'};ownName=f.name.replace(/\.\w+$/,'');save.trk=4;store();music();$('file').value=''};
+$('mvol').oninput=()=>{save.mvol=+$('mvol').value;store();if(songG)songG.gain.value=save.mvol*.75;if(own)own.volume=save.mvol};
+$('snd2').onchange=()=>{save.snd=$('snd2').checked;store();ui()};
+function nextTrack(){audio();let k=save.trk+1;if(k>(own?4:3))k=-1;save.trk=k;store();musUi();music();flash(k<0?'Музыка выключена':'♫ '+(k===4?ownName.slice(0,22):TRK[k][1]),1.6)}
+
 /* ЭКРАНЫ: координаты в точках исходной картинки 1530×2720 */
 const pic=n=>{const i=new Image();i.src='assets/'+n+'.webp';return i};
 const IMG={logo:pic('logo')};for(const n of['title','flash','game-top','game-bot','skin','coil','coil-sh','hand','hand-sh','pin','ink1','ink2','ink3','ink4','ink5','ink6'])IMG[n]=pic('kit/'+n);
@@ -370,9 +405,12 @@ const Q=1.0559,CAP=[936,2298,212],cv=$('c'),g=cv.getContext('2d'),pl=$('plate').
 let W,H,D,U,scr='title',page=0,sel=0;
 // где лишняя высота длинного экрана добавляется в картинку: [от, до, доля]
 const STR={title:[[300,412,.42],[1583,1611,.2],[1853,1888,.38]],flash:[[432,1888,1]],game:[[380,1892,1]]};
-function py(y,s=scr){const E=H/U-2720;let o=0;for(const[a,b,w]of STR[s]){if(y>=b)o+=E*w;else if(y>a)o+=E*w*(y-a)/(b-a)}return(y+o)*U}
+// на низком экране: нижняя планка титула уходит за край, промежутки сжимаются, остаток берёт на себя рисунок
+function bands(s){const E=H/U-2720;if(E>=0||s!=='title')return STR[s].map(([a,b,w])=>[a,b,E*w]);
+  const n=Math.max(0,-E-72),t=STR.title,g=t.reduce((q,[a,b])=>q+(b-a)*.65,0),k=Math.min(1,n/g),o=t.map(([a,b])=>[a,b,-(b-a)*.65*k]);o.splice(1,0,[412,1583,-Math.max(0,n-g)]);return o}
+function py(y,s=scr){let o=0;for(const[a,b,d]of bands(s)){if(y>=b)o+=d;else if(y>a)o+=d*(y-a)/(b-a)}return(y+o)*U}
 function size(){
-  H=innerHeight;W=Math.min(innerWidth,Math.round(H*1530/2720));if(innerWidth-W<26&&innerWidth<520)W=innerWidth; // маленький зазор не показываем
+  const vp=$('vp').getBoundingClientRect();if(!vp.height)return;H=Math.round(vp.height);W=Math.min(Math.round(vp.width),Math.round(H*.62));
   U=Math.min(W/1530,H/2720*1.07);D=Math.min(2,devicePixelRatio||1);const f=$('frame').style;f.width=W+'px';f.height=H+'px';f.marginLeft=-W/2+'px';f.setProperty('--u',U+'px');
   U=W/1530;for(const c of[cv,$('plate'),$('led')]){c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px'}
   cam.cx=null;show(scr);
@@ -382,7 +420,7 @@ function plate(){
   if(scr==='game'){const a=IMG['game-top'],b=IMG['game-bot'];if(ok(a))pl.drawImage(a,0,0,W,380*U);if(ok(b))pl.drawImage(b,0,H-828*U,W,828*U);
     const t=380*U,s=pl.createLinearGradient(0,t,0,t+34);s.addColorStop(0,'rgba(0,0,0,.6)');s.addColorStop(1,'rgba(0,0,0,0)');pl.fillStyle=s;pl.fillRect(0,t-1,W,35);
     const v=pl.createLinearGradient(0,H-828*U-22,0,H-828*U);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.45)');pl.fillStyle=v;pl.fillRect(0,H-828*U-22,W,23);return}
-  const im=IMG[scr];if(!ok(im))return;const c=[0];for(const[a,b]of STR[scr])c.push(a,b);c.push(2720);
+  const im=IMG[scr];if(!ok(im))return;const c=[0];for(const[a,b]of bands(scr))for(const y of[a,b])if(c[c.length-1]!==y)c.push(y);c.push(2720);
   for(let i=0;i<c.length-1;i++){const y0=py(c[i]),y1=py(c[i+1]);pl.drawImage(im,0,c[i],1530,c[i+1]-c[i],0,y0,W,y1-y0+.6)}
 }
 /* Сегментные цифры, как на старом дисплее */
@@ -409,7 +447,7 @@ function leds(force){
   const sl=(t,x,y,h,al)=>{const w=segW(t,h*u);seg(t,al==='r'?x*u-w:al==='c'?x*u-w/2:x*u,y,h*u,true)};
   if(scr==='title'){
     sl(T.on?'CAP-STICK ONLINE':'CAP-STICK OFFLINE',126,152*u,54);
-    const B=[['START SESSION',314,1581,1],['FLASH BOOK',726,1581],[T.on?'TRIKI ONLINE':'CONNECT TRIKI',1133,1581],['CALIBRATION',314,1702],['HALL OF INK',711,1702],['AUDIO & COIL SETUP',1107,1702]];
+    const B=[['START SESSION',314,1581,1],['FLASH BOOK',726,1581],[T.on?'TRIKI ONLINE':'CONNECT TRIKI',1133,1581],['CALIBRATION',314,1702],['HALL OF INK',711,1702],['SOUNDTRACK',1107,1702]];
     for(const[t,x,y,l]of B)txt(t,q(x),Y(y),52*u*1.12,{c:l?'#ffcf86':AM,glow:l?10:0,w:800,max:300*Q*u});
     txt(rankOf(total()).toUpperCase(),q(395),Y(2289),40*u*1.1,{c:AM,glow:6,max:285*u});txt('★ '+total()+' / '+LEVELS.length*3,q(395),Y(2328),40*u*1.1,{c:AM,glow:6});
     txt(save.snd?'ON':'OFF',q(1326),Y(1923),29*u*Q,{c:AM,al:'left'});
@@ -448,11 +486,11 @@ const knob=(k,n)=>()=>{save[k]=(save[k]+1)%n;store();blip(880+save[k]*90,0,.05);
 function ctl(){
   const B=[],b=(x0,y0,x1,y1,l,f,c='')=>B.push([x0,y0,x1,y1,l,f,c]);
   const press_=()=>{audio();press()};
-  if(scr==='title'){b(133,1538,496,1624,'Начать',()=>{audio();sel=nextLv();start(sel)},'lit');b(550,1538,902,1624,'Книга эскизов',()=>go('flash'));b(952,1538,1314,1624,'Подключить Triki',()=>modal('set'));b(133,1658,496,1745,'Калибровка',()=>modal('set'));b(550,1658,872,1745,'Рекорды',()=>hall());b(900,1658,1314,1745,'Звук и машинка',()=>modal('set'));
+  if(scr==='title'){b(133,1538,496,1624,'Начать',()=>{audio();sel=nextLv();start(sel)},'lit');b(550,1538,902,1624,'Книга эскизов',()=>go('flash'));b(952,1538,1314,1624,'Подключить Triki',()=>modal('set'));b(133,1658,496,1745,'Калибровка',()=>modal('set'));b(550,1658,872,1745,'Рекорды',()=>hall());b(900,1658,1314,1745,'Музыка и звук',()=>modal('mus'));
     b(1240,1945,1346,2050,'Звук',()=>{save.snd=!save.snd;store();audio();blip(900);ui()},save.snd?'':'down');b(1240,2165,1346,2270,'Калибровка',()=>modal('set'));b(710,2000,1060,2360,'Крышка',press_)}
   else if(scr==='flash'){b(70,228,252,314,'Назад',()=>go('title'));b(98,2450,270,2530,'Настройки',()=>modal('set'));b(296,2450,545,2530,'Начать',()=>start(sel));b(1230,2450,1356,2530,'Другая страница',()=>{page^=1;sel=page*6;pick(sel)});
     b(1240,1930,1356,2050,'Громкость',()=>{save.vol=save.vol>=1?.35:save.vol+.325;save.snd=true;store();audio();blip(900);ui()});b(1240,2165,1356,2285,'Машинка',()=>{save.tool=save.tool==='hand'?'coil':'hand';store();audio();blip(700);ui()});b(1235,2318,1350,2410,'Помощь',()=>{save.hard=!save.hard;store();audio();blip(600);ui()});b(710,2000,1060,2360,'Крышка',press_)}
-  else{b(1284,36,1376,128,'Меню',()=>go('flash'));b(1176,140,1380,300,'Звук',()=>{save.snd=!save.snd;store();blip(900);ui()});b(96,2256,202,2362,'Питание',()=>{S.power=!S.power;blip(S.power?1050:680);flash(S.power?'Продолжаем':'Пауза',S.power?1:1e4);ui()},S.power?'':'down');
+  else{b(1284,36,1376,128,'Меню',()=>go('flash'));b(1176,140,1380,300,'Следующий трек',nextTrack);b(96,2256,202,2362,'Питание',()=>{S.power=!S.power;blip(S.power?1050:680);flash(S.power?'Продолжаем':'Пауза',S.power?1:1e4);ui()},S.power?'':'down');
     b(98,2450,270,2530,'Протереть',()=>wipe());b(296,2450,545,2530,'Книга эскизов',()=>go('flash'));b(1240,1945,1346,2050,'Режим крышки',()=>{save.steer^=1;store();blip(900);ui()},save.steer?'':'down');b(1225,2110,1360,2170,'Помощь',()=>{save.hard=!save.hard;store();blip(600);ui()});b(1235,2185,1360,2300,'Скорость',knob('speed',3));b(1235,2380,1360,2500,'Чувствительность',knob('flow',3))}
   const el=$('ctl');el.textContent='';
   for(const[x0,y0,x1,y1,l,f,c]of B){const e=document.createElement('button');e.className='a hot '+c;e.setAttribute('aria-label',l);const top=py(y0*Q),x=x0*Q*U;let w=(x1-x0)*Q*U,h=py(y1*Q)-top;
@@ -472,7 +510,7 @@ function cards(el){
 }
 const nextLv=()=>{const i=LEVELS.findIndex((l,i)=>!locked(i)&&!save.best[l.name]);return i<0?sel:i};
 function pick(i){sel=i;page=i/6|0;ui()}
-function modal(n){for(const m of document.querySelectorAll('.modal'))m.hidden=m.id!==n;if(n==='set')ui();$('ctl').inert=!!n}
+function modal(n){for(const m of document.querySelectorAll('.modal'))m.hidden=m.id!==n;if(n==='set')ui();if(n==='mus'){musUi();music()}$('ctl').inert=!!n}
 const opened=()=>[...document.querySelectorAll('.modal')].find(m=>!m.hidden)?.id;
 function hall(){const n=total();$('hrank').textContent=rankOf(n)+', '+n+' ★ из '+LEVELS.length*3;$('hall').querySelector('table').innerHTML=LEVELS.map((l,i)=>`<tr><td>${l.name}</td><td>${'★'.repeat(starsOf(save.best[l.name]||0))||'–'}</td><td>${save.best[l.name]?save.best[l.name]+'%':''}</td><td>${save.score[l.name]?num(save.score[l.name]):''}</td></tr>`).join('');modal('hall')}
 function ui(){
@@ -484,9 +522,9 @@ function show(s){
   const v=$('vu'),n=v.firstElementChild.style;Object.assign(v.style,{left:128*Q*U+'px',width:388*Q*U+'px',top:py(1897*Q)+'px',height:166*Q*U+'px'});Object.assign(n,{left:(319-128)*Q*U+'px',height:215*U+'px',top:py(2263)-py(1897*Q)-215*U+'px'});
   $('msg').style.top=py(380,'game')+18+'px';ui();
 }
-function go(s){audio();S.mode='idle';setBuzz(false);flash('',0);$('msg').textContent='';modal(null);S.shake=0;page=sel/6|0;show(s);blip(840,0,.05)}
+function go(s){audio();music();S.mode='idle';setBuzz(false);flash('',0);$('msg').textContent='';modal(null);S.shake=0;page=sel/6|0;show(s);blip(840,0,.05)}
 function start(lv){if(locked(lv)){flash('Нужно '+LEVELS[lv].req+' ★',1.4);blip(160,0,.2);return}
-  audio();navigator.wakeLock?.request('screen').catch(()=>{});sel=lv;modal(null);begin('play',lv);cam.cx=null;show('game');flash(LEVELS[lv].who+' в кресле',1.5);document.activeElement?.blur()}
+  audio();music();navigator.wakeLock?.request('screen').catch(()=>{});sel=lv;modal(null);begin('play',lv);cam.cx=null;show('game');flash(LEVELS[lv].who+' в кресле',1.5);document.activeElement?.blur()}
 function press(){const m=opened();if(m==='card')modal('res');else if(m==='res')($('next').hidden?$('again'):$('next')).click();else if(m)modal(null);else if(scr==='title')go('flash');else if(scr==='flash')start(sel);else if(S.mode==='play'){if(!S.power){S.power=true;flash('Продолжаем',1);ui()}else wipe()}}
 let turnAcc=0;
 function browse(){ // в меню пробка листает эскизы
@@ -583,10 +621,11 @@ fr.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=cc();if(save.st
 fr.addEventListener('pointerup',e=>{drag=null;joy=0;if(tap&&tap[3]&&performance.now()-tap[0]<250&&Math.hypot(e.clientX-tap[1],e.clientY-tap[2])<8)wipe();tap=null});fr.addEventListener('pointercancel',()=>{drag=tap=null;joy=0});
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&S.mode==='play'){e.preventDefault();wipe()}if(e.code==='Escape'){opened()?modal(null):scr!=='title'&&go(scr==='game'?'flash':'title')}if(/Arrow(Left|Right)/.test(e.code)){if(scr==='flash')pick((sel+(e.code==='ArrowRight'?1:-1)+LEVELS.length)%LEVELS.length);e.preventDefault()}if(e.code==='Enter'&&scr==='flash'&&!opened()&&document.activeElement===document.body)start(sel)});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>keys={});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)setBuzz(false);else if(S.mode==='play'){S.lift=Math.max(S.lift,1.5);flash('Продолжаем',1.4);navigator.wakeLock?.request('screen').catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){setBuzz(false);own?.pause();ac?.suspend()}else{ac?.resume();if(save.trk===4)own?.play().catch(()=>{})}if(!document.hidden&&S.mode==='play'){S.lift=Math.max(S.lift,1.5);flash('Продолжаем',1.4);navigator.wakeLock?.request('screen').catch(()=>{})}});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.kontur={draw,leds,S,T,save,LEVELS,step,start,press,wipe,go,modal,pick,pct,total,wrap,onData,shareCard,cam}; // для проверки
-begin('idle',0);S.mode='idle';addEventListener('resize',size);size();
+window.kontur={music:()=>({songK,playing:!!song,len:song?.buffer.duration,ac:ac?.state,own:own&&!own.paused}),nextTrack,draw,leds,S,T,save,LEVELS,step,start,press,wipe,go,modal,pick,pct,total,wrap,onData,shareCard,cam}; // для проверки
+begin('idle',0);S.mode='idle';let szT;const resized=()=>{clearTimeout(szT);szT=setTimeout(()=>{const v=$('vp').getBoundingClientRect();if(Math.round(v.height)!==H||Math.round(v.width)!==vw0){vw0=Math.round(v.width);size()}},60)};let vw0=0;
+new ResizeObserver(resized).observe($('vp'));for(const e of['resize','orientationchange','fullscreenchange','pageshow'])addEventListener(e,()=>{resized();setTimeout(resized,350);setTimeout(resized,1000)});visualViewport?.addEventListener('resize',resized);size();
 for(const i of Object.values(IMG))i.addEventListener('load',()=>{if(!$('load'))show(scr)});
 Promise.race([new Promise(r=>setTimeout(r,7000)),Promise.all([...Object.values(IMG).map(i=>i.decode().catch(()=>{})),Promise.race([Promise.all(['800 20px "Sofia Sans Extra Condensed"','700 20px "Sofia Sans Extra Condensed"'].map(f=>document.fonts.load(f,'KONTUR Контур'))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])])]).then(()=>{size();$('load').remove();requestAnimationFrame(loop)});
 }
