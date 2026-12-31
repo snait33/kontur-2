@@ -181,8 +181,9 @@ for(const L of LEVELS){
 
 
 /* Память */
-let save={best:{},score:{},tool:'coil',tip:0,sens:1,inv:false,hard:false,snd:true,vol:1,speed:1,flow:1,steer:0,trk:-1,mvol:.6};
+let save={best:{},score:{},tool:'coil',tip:0,sens:1,inv:false,hard:false,snd:true,vol:1,speed:1,flow:1,steer:0,trk:1,mvol:.6,mv:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('kontur2')||'{}'))}catch(e){}
+if(!save.mv){save.mv=1;if(save.trk<0)save.trk=1} // музыка теперь включена с запуска
 const store=()=>{try{localStorage.setItem('kontur2',JSON.stringify(save))}catch(e){}};
 const SPEED=[.8,1,1.25],FLOW=[.75,1,1.35];
 
@@ -373,26 +374,35 @@ function finish(ok){
 
 /* Саундтрек: четыре своих WAV-трека и песня с телефона. Своя песня никуда не отправляется */
 const TRK=[['ritual','Ritual','дум'],['midnight','Midnight Needle','хеви'],['sixcoils','Six Coils','трэш'],['stahl','Stahl und Tinte','индастриал']];
-let song=null,songG=null,songK=-1,own=null,ownName='',musN=0;const bufs={};
-function musStop(){musN++;if(song){try{song.stop()}catch(e){}song.disconnect();song=null}own?.pause();songK=-1}
+let song=null,songG=null,songK=-1,own=null,ownName='',musN=0,musL=-1;const bufs={};
+function musStop(){musN++;musL=-1;if(song){try{song.stop()}catch(e){}song.disconnect();song=null}own?.pause();songK=-1}
 async function music(){ // включить выбранное; повторный вызов ничего не сбивает
   const k=save.trk;if(k===songK){if(k===4)own?.play().catch(()=>{});return}
-  musStop();if(k<0||(k===4&&!own)){musUi();return}
+  if(k>=0&&k===musL)return;musStop();if(k<0||(k===4&&!own)){musUi();return}
   if(k===4){songK=4;own.volume=save.mvol;own.play().catch(()=>{});musUi();return}
-  audio();if(!ac)return;const id=++musN,n=TRK[k][0];$('now').textContent='Загружаю…';
+  audio();if(!ac)return;const id=++musN,n=TRK[k][0];musL=k;$('now').textContent='Загружаю…';
   try{
     if(!bufs[n]){const b=await fetch('assets/music/'+n+'.wav').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});const d=await new Promise((y,x)=>ac.decodeAudioData(b,y,x));if(id!==musN)return;for(const q in bufs)delete bufs[q];bufs[n]=d}
     if(id!==musN)return;
     if(!songG){songG=ac.createGain();songG.connect(ac.destination)}songG.gain.value=save.mvol*.75;
-    song=ac.createBufferSource();song.buffer=bufs[n];song.loop=true;song.connect(songG);song.start();songK=k;musUi();
-  }catch(e){if(id===musN)$('now').textContent='Трек не загрузился, проверь интернет'}
+    song=ac.createBufferSource();song.buffer=bufs[n];song.loop=true;song.connect(songG);song.start();songK=k;musL=-1;musUi();
+  }catch(e){if(id===musN)musL=-1;if(id===musN)$('now').textContent='Трек не загрузился, проверь интернет'}
 }
 function musUi(){
   $('trks').innerHTML=TRK.map(([,t,g],i)=>`<button class="k${save.trk===i?' on':''}" data-t="${i}">${t}<br><small style="font-size:13px;opacity:.75">${g}</small></button>`).join('')+`<button class="k${save.trk===4?' on':''}" data-t="4">Свой трек</button><button class="k${save.trk<0?' on':''}" data-t="-1">Без музыки</button>`;
   $('now').textContent=save.trk<0?'':save.trk===4?(own?'♫ '+ownName:'Выбери песню на телефоне'):'♫ '+TRK[save.trk][1];$('mvol').value=save.mvol;$('snd2').checked=save.snd;
 }
 $('trks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.t;audio();if(k===4&&(!own||save.trk===4)){$('file').click();return}save.trk=k;store();musUi();music()};
-$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;musStop();if(own)URL.revokeObjectURL(own.src);own=new Audio(URL.createObjectURL(f));own.loop=true;own.onerror=()=>{$('now').textContent='Этот файл не играет, попробуй MP3, M4A или WAV'};ownName=f.name.replace(/\.\w+$/,'');save.trk=4;store();music();$('file').value=''};
+// песня лежит в памяти браузера на этом телефоне и включается при следующем запуске
+const db=f=>new Promise((y,n)=>{const q=indexedDB.open('kontur2',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>n(q.error);q.onsuccess=()=>{const t=q.result.transaction('f','readwrite'),v=f(t.objectStore('f'));t.oncomplete=()=>{y(v.result);q.result.close()};t.onerror=t.onabort=()=>n(t.error)}});
+function setOwn(blob,name){if(own){own.pause();URL.revokeObjectURL(own.src)}own=new Audio(URL.createObjectURL(blob));own.loop=true;own.onerror=()=>{$('now').textContent='Этот файл не играет, попробуй MP3, M4A или WAV'};ownName=name}
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;musStop();setOwn(f,f.name.replace(/\.\w+$/,''));save.trk=4;store();music();$('file').value='';
+  try{const a=await f.arrayBuffer();await db(o=>o.put({a,type:f.type,name:ownName},'song'))}catch(e){$('now').textContent='♫ '+ownName+' (до закрытия игры)'}};
+let touched=false;
+const ownReady=db(o=>o.get('song')).then(v=>{if(v&&!own){setOwn(new Blob([v.a],{type:v.type}),v.name);if(touched&&save.trk===4)music()}}).catch(()=>{});
+// телефон разрешает звук только после первого касания, поэтому музыка стартует с него
+const wake=()=>{touched=true;music();if((song&&ac?.state==='running')||(own&&!own.paused)||save.trk<0)for(const e of['pointerup','touchend','click','keydown'])removeEventListener(e,wake,true)};
+for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,wake,true);
 $('mvol').oninput=()=>{save.mvol=+$('mvol').value;store();if(songG)songG.gain.value=save.mvol*.75;if(own)own.volume=save.mvol};
 $('snd2').onchange=()=>{save.snd=$('snd2').checked;store();ui()};
 function nextTrack(){audio();let k=save.trk+1;if(k>(own?4:3))k=-1;save.trk=k;store();musUi();music();flash(k<0?'Музыка выключена':'♫ '+(k===4?ownName.slice(0,22):TRK[k][1]),1.6)}
@@ -623,7 +633,7 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&S.mode==='pla
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>keys={});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setBuzz(false);own?.pause();ac?.suspend()}else{ac?.resume();if(save.trk===4)own?.play().catch(()=>{})}if(!document.hidden&&S.mode==='play'){S.lift=Math.max(S.lift,1.5);flash('Продолжаем',1.4);navigator.wakeLock?.request('screen').catch(()=>{})}});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.kontur={music:()=>({songK,playing:!!song,len:song?.buffer.duration,ac:ac?.state,own:own&&!own.paused}),nextTrack,draw,leds,S,T,save,LEVELS,step,start,press,wipe,go,modal,pick,pct,total,wrap,onData,shareCard,cam}; // для проверки
+window.kontur={music:()=>({songK,playing:!!song,len:song?.buffer.duration,ac:ac?.state,own:own&&!own.paused,ownName}),ownReady,nextTrack,draw,leds,S,T,save,LEVELS,step,start,press,wipe,go,modal,pick,pct,total,wrap,onData,shareCard,cam}; // для проверки
 begin('idle',0);S.mode='idle';let szT;const resized=()=>{clearTimeout(szT);szT=setTimeout(()=>{const v=$('vp').getBoundingClientRect();if(Math.round(v.height)!==H||Math.round(v.width)!==vw0){vw0=Math.round(v.width);size()}},60)};let vw0=0;
 new ResizeObserver(resized).observe($('vp'));for(const e of['resize','orientationchange','fullscreenchange','pageshow'])addEventListener(e,()=>{resized();setTimeout(resized,350);setTimeout(resized,1000)});visualViewport?.addEventListener('resize',resized);size();
 for(const i of Object.values(IMG))i.addEventListener('load',()=>{if(!$('load'))show(scr)});
